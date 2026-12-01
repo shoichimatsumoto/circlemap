@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { track } from "@vercel/analytics/react";
 import { WorkAnalysisSection } from "@/components/WorkAnalysisSection";
 import { WorkCard } from "@/components/WorkCard";
 import { WorkSampleGallery } from "@/components/WorkSampleGallery";
+import { trackFanzaClick, type FanzaClickSource } from "@/lib/fanza-click";
 import { relatedByTagHeading } from "@/lib/related-by-tag";
 import type { WorkAnalysis } from "@/lib/work-analysis";
 import {
@@ -15,6 +15,7 @@ import {
   type Work,
 } from "@/lib/types";
 import { isUsefulWorkDescription } from "@/lib/dmm-transform";
+import { workPriceView } from "@/lib/work-offer";
 
 type Props = {
   work: Work;
@@ -26,10 +27,35 @@ type Props = {
   doujinLogBanner?: ReactNode;
 };
 
-type FanzaSource =
-  | "work_page"
-  | "work_page_after_sample"
-  | "work_page_sticky";
+function WorkPrice({
+  work,
+  taxIncluded = false,
+}: {
+  work: Pick<Work, "price" | "listPrice">;
+  taxIncluded?: boolean;
+}) {
+  const view = workPriceView(work);
+  if (!view.onSale || view.listPrice == null) {
+    return (
+      <>
+        {formatPrice(view.price)}
+        {taxIncluded ? "（税込）" : null}
+      </>
+    );
+  }
+
+  return (
+    <>
+      {view.discountPercent != null && (
+        <span className="work-sale-off">{view.discountPercent}%OFF</span>
+      )}
+      <s className="work-sale-list">{formatPrice(view.listPrice)}</s>
+      <span aria-hidden="true"> → </span>
+      <span className="work-sale-now">{formatPrice(view.price)}</span>
+      {taxIncluded ? <span className="work-sale-tax">（税込）</span> : null}
+    </>
+  );
+}
 
 export function WorkPageClient({
   work,
@@ -39,33 +65,10 @@ export function WorkPageClient({
   analysis = null,
   doujinLogBanner,
 }: Props) {
-  const [playing, setPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const priceView = workPriceView(work);
 
-  function trackFanzaClick(source: FanzaSource) {
-    track("fanza_click", {
-      workId: work.id,
-      mediaType: work.mediaType,
-      source,
-    });
-  }
-
-  function togglePlay() {
-    if (playing) {
-      setPlaying(false);
-      return;
-    }
-    setPlaying(true);
-    setProgress(0);
-    let p = 0;
-    const id = window.setInterval(() => {
-      p += 4;
-      setProgress(p);
-      if (p >= 100) {
-        window.clearInterval(id);
-        setPlaying(false);
-      }
-    }, 80);
+  function trackClick(source: FanzaClickSource) {
+    trackFanzaClick(work.id, source);
   }
 
   return (
@@ -80,7 +83,9 @@ export function WorkPageClient({
             <p className="work-detail-meta">
               {formatWorkMeta(work)} · {work.date} 発売
             </p>
-            <p className="work-detail-price">{formatPrice(work.price)}（税込）</p>
+            <p className="work-detail-price">
+              <WorkPrice work={work} taxIncluded />
+            </p>
 
             <div className="work-detail-actions">
               {work.affiliateUrl ? (
@@ -89,7 +94,7 @@ export function WorkPageClient({
                   className="btn btn-fanza btn-lg"
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackFanzaClick("work_page")}
+                  onClick={() => trackClick("work_page")}
                 >
                   FANZAで購入する
                 </a>
@@ -98,9 +103,6 @@ export function WorkPageClient({
                   FANZAで購入する
                 </button>
               )}
-              <button className="btn btn-secondary work-favorite-btn" type="button">
-                ★ お気に入り
-              </button>
             </div>
 
             <p className="affiliate-note">
@@ -125,7 +127,7 @@ export function WorkPageClient({
                   className="btn btn-fanza btn-lg work-after-sample-btn"
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackFanzaClick("work_page_after_sample")}
+                  onClick={() => trackClick("work_page_after_sample")}
                 >
                   サンプルを見たら FANZAで購入する
                 </a>
@@ -143,33 +145,6 @@ export function WorkPageClient({
                 </Link>
               ))}
             </div>
-
-            {work.mediaType === "voice" && (
-              <div className="sample-player">
-                <div className="sample-player-head">
-                  <strong>試聴サンプル</strong>
-                  <span className="sample-duration">2:30 / 2:30</span>
-                </div>
-                <div className="sample-wave">
-                  <div
-                    className="sample-progress"
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-                <div className="sample-controls">
-                  <button
-                    className="btn btn-play"
-                    type="button"
-                    onClick={togglePlay}
-                  >
-                    {playing ? "⏸ 停止" : "▶ 再生"}
-                  </button>
-                  <span className="sample-note">
-                    ※ 実際はDMM提供のサンプル音声URL
-                  </span>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </article>
@@ -191,10 +166,6 @@ export function WorkPageClient({
               <WorkCard key={w.id} work={w} />
             ))}
           </div>
-          <p className="cross-media-note">
-            💡 同じサークルの<strong>漫画・CG・音声・AI</strong>
-            がここで横断表示 — これがCircleMapの差別化
-          </p>
         </section>
       )}
 
@@ -237,7 +208,9 @@ export function WorkPageClient({
               <Link href={`/circle?id=${work.circleId}`}>{work.circleName}</Link>
             </dd>
             <dt>価格</dt>
-            <dd>{formatPrice(work.price)}（税込）</dd>
+            <dd>
+              <WorkPrice work={work} taxIncluded />
+            </dd>
           </dl>
         </section>
       )}
@@ -245,9 +218,11 @@ export function WorkPageClient({
       {work.affiliateUrl && (
         <div className="work-fanza-sticky" role="region" aria-label="購入">
           <div className="work-fanza-sticky-inner">
-            <div className="work-fanza-sticky-meta">
+            <div
+              className={`work-fanza-sticky-meta${priceView.onSale ? " is-sale" : ""}`}
+            >
               <span className="work-fanza-sticky-price">
-                {formatPrice(work.price)}
+                <WorkPrice work={work} />
               </span>
               <span className="work-fanza-sticky-title">{work.title}</span>
             </div>
@@ -256,7 +231,7 @@ export function WorkPageClient({
               className="btn btn-fanza work-fanza-sticky-btn"
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackFanzaClick("work_page_sticky")}
+              onClick={() => trackClick("work_page_sticky")}
             >
               FANZAで購入する
             </a>

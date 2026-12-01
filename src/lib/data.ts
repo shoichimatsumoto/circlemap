@@ -53,6 +53,7 @@ import {
   type WorkAnalysis,
 } from "@/lib/work-analysis";
 import type { Circle, DataSource, MediaType, Work } from "@/lib/types";
+import { mergeFreshWorkCommerce } from "@/lib/work-offer";
 import { cache } from "react";
 
 async function readAbGroup(workId: string): Promise<NewMangaSeoAbGroup | null> {
@@ -104,6 +105,8 @@ async function enrichWorkFromDmm(work: Work, id: string): Promise<Work> {
       dbDescription: work.description,
       apiDescription: dmmWork.description,
     });
+    const commerce = mergeFreshWorkCommerce(work, dmmWork);
+
 
     return {
       ...work,
@@ -111,8 +114,9 @@ async function enrichWorkFromDmm(work: Work, id: string): Promise<Work> {
       sampleImages: dmmWork.sampleImages?.length
         ? dmmWork.sampleImages
         : work.sampleImages,
-      affiliateUrl: work.affiliateUrl ?? dmmWork.affiliateUrl,
-      price: work.price || dmmWork.price,
+      affiliateUrl: commerce.affiliateUrl,
+      price: commerce.price,
+      ...(commerce.listPrice != null ? { listPrice: commerce.listPrice } : {}),
       tags: work.tags.length > 0 ? work.tags : dmmWork.tags,
       description,
     };
