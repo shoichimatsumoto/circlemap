@@ -1281,6 +1281,29 @@ body {
   font-weight: 700;
   letter-spacing: -0.01em;
 }
+.work-sale-off {
+  color: var(--accent2);
+  margin-right: 0.45em;
+}
+
+.work-sale-list {
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: line-through;
+  margin-right: 0.15em;
+}
+
+.work-sale-now {
+  font-weight: 700;
+}
+
+.work-sale-tax {
+  margin-left: 0.25em;
+  color: var(--muted);
+  font-size: 0.75em;
+  font-weight: 500;
+}
+
 
 .work-after-sample-cta {
   margin: 0 0 16px;
@@ -1517,11 +1540,22 @@ body {
     flex-direction: column;
     gap: 2px;
   }
+  .work-fanza-sticky-meta.is-sale {
+    flex-basis: 48%;
+    max-width: 58%;
+  }
+
 
   .work-fanza-sticky-price {
     font-weight: 700;
     font-size: 0.95rem;
     color: var(--text);
+    line-height: 1.25;
+  }
+
+  .work-fanza-sticky-price .work-sale-off,
+  .work-fanza-sticky-price .work-sale-list {
+    font-size: 0.72rem;
   }
 
   .work-fanza-sticky-title {

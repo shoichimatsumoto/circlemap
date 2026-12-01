@@ -5,6 +5,8 @@ export type Work = {
   title: string;
   mediaType: MediaType;
   price: number;
+  /** 通常価格。現在価格より高いときだけセール表示に使う */
+  listPrice?: number;
   duration?: string;
   pages?: number;
   date: string;

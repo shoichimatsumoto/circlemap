@@ -3,6 +3,7 @@ import { buildAffiliateUrl, resolveAffiliateUrl } from "@/lib/dmm-affiliate";
 import { pickBestDmmImageUrl } from "@/lib/dmm-image";
 import type { Circle, MediaType, Work } from "@/lib/types";
 import { circleInitial } from "@/lib/types";
+import { parseDmmAmount } from "@/lib/work-offer";
 
 const GAME_GENRE_RE =
   /ゲーム|シミュレーション|デモ・体験版|RPG|SLG|アドベンチャー|アクション|格闘|パズル|育成/i;
@@ -159,12 +160,15 @@ export function dmmItemToWork(item: DmmItem): Work {
   const sampleImages = extractSampleImages(item);
   const pages = Number(item.volume);
   const description = cleanDmmComment(item.comment);
+  const listPrice = parseDmmAmount(item.prices?.list_price);
+
 
   return {
     id: item.content_id,
     title: item.title,
     mediaType: detectMediaType(item),
     price: Number(item.prices?.price ?? 0),
+    ...(listPrice != null ? { listPrice } : {}),
     date: formatDmmDate(item.date),
     tags: genres.slice(0, 6),
     circleId,

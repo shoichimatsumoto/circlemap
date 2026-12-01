@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { track } from "@vercel/analytics/react";
 import { WorkCard } from "@/components/WorkCard";
+import { trackFanzaClick } from "@/lib/fanza-click";
 import {
   formatWorkMeta,
   MEDIA_LABELS,
@@ -38,7 +38,6 @@ function sortWorks(works: Work[], sort: SortKey): Work[] {
 export function CirclePageClient({ circle, works, featured }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<SortKey>("new");
-  const [favorite, setFavorite] = useState(false);
 
   const chips: { filter: Filter; icon: string; label: string; count: number }[] =
     [
@@ -74,18 +73,6 @@ export function CirclePageClient({ circle, works, featured }: Props) {
             <span>
               💴 平均価格 <strong>¥{circle.avgPrice.toLocaleString()}</strong>
             </span>
-          </div>
-          <div className="circle-actions">
-            <button
-              className="btn btn-primary"
-              type="button"
-              onClick={() => setFavorite((v) => !v)}
-            >
-              {favorite ? "★ お気に入り済" : "★ お気に入り"}
-            </button>
-            <button className="btn btn-secondary" type="button">
-              🔔 新作通知
-            </button>
           </div>
         </div>
       </section>
@@ -173,13 +160,7 @@ export function CirclePageClient({ circle, works, featured }: Props) {
                   className="btn btn-fanza"
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() =>
-                    track("fanza_click", {
-                      workId: featured.id,
-                      mediaType: featured.mediaType,
-                      source: "circle_page",
-                    })
-                  }
+                  onClick={() => trackFanzaClick(featured.id, "circle_page")}
                 >
                   FANZAで見る
                 </a>
