@@ -1304,6 +1304,18 @@ body {
   font-weight: 500;
 }
 
+.work-sale-ends {
+  display: inline-block;
+  margin-left: 0.6em;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent2);
+  font-size: 0.75em;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
 
 .work-after-sample-cta {
   margin: 0 0 16px;

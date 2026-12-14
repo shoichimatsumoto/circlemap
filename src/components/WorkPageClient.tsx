@@ -30,9 +30,11 @@ type Props = {
 function WorkPrice({
   work,
   taxIncluded = false,
+  showEnds = false,
 }: {
-  work: Pick<Work, "price" | "listPrice">;
+  work: Pick<Work, "price" | "listPrice" | "saleEndsAt">;
   taxIncluded?: boolean;
+  showEnds?: boolean;
 }) {
   const view = workPriceView(work);
   if (!view.onSale || view.listPrice == null) {
@@ -53,8 +55,16 @@ function WorkPrice({
       <span aria-hidden="true"> → </span>
       <span className="work-sale-now">{formatPrice(view.price)}</span>
       {taxIncluded ? <span className="work-sale-tax">（税込）</span> : null}
+      {showEnds && view.saleEndsAt ? (
+        <span className="work-sale-ends">{view.saleEndsAt}までセール</span>
+      ) : null}
     </>
   );
+}
+
+/** セール中は割引率をボタンにも出す（購入直前の後押し） */
+function buyLabel(discount: number | undefined, base: string): string {
+  return discount != null ? `${base}（${discount}%OFF）` : base;
 }
 
 export function WorkPageClient({
@@ -84,7 +94,7 @@ export function WorkPageClient({
               {formatWorkMeta(work)} · {work.date} 発売
             </p>
             <p className="work-detail-price">
-              <WorkPrice work={work} taxIncluded />
+              <WorkPrice work={work} taxIncluded showEnds />
             </p>
 
             <div className="work-detail-actions">
@@ -96,7 +106,7 @@ export function WorkPageClient({
                   rel="noopener noreferrer"
                   onClick={() => trackClick("work_page")}
                 >
-                  FANZAで購入する
+                  {buyLabel(priceView.discountPercent, "FANZAで購入する")}
                 </a>
               ) : (
                 <button className="btn btn-fanza btn-lg" type="button" disabled>
@@ -129,7 +139,9 @@ export function WorkPageClient({
                   rel="noopener noreferrer"
                   onClick={() => trackClick("work_page_after_sample")}
                 >
-                  サンプルを見たら FANZAで購入する
+                  {priceView.discountPercent != null
+                    ? `サンプルを見たら ${priceView.discountPercent}%OFFで購入する`
+                    : "サンプルを見たら FANZAで購入する"}
                 </a>
               </div>
             )}
@@ -233,7 +245,9 @@ export function WorkPageClient({
               rel="noopener noreferrer"
               onClick={() => trackClick("work_page_sticky")}
             >
-              FANZAで購入する
+              {priceView.discountPercent != null
+                ? `${priceView.discountPercent}%OFFで購入`
+                : "FANZAで購入する"}
             </a>
           </div>
         </div>

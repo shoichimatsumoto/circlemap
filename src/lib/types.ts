@@ -7,6 +7,8 @@ export type Work = {
   price: number;
   /** 通常価格。現在価格より高いときだけセール表示に使う */
   listPrice?: number;
+  /** セール終了日（"M/D"）。DMM API の campaign.date_end から。セール中だけ表示 */
+  saleEndsAt?: string;
   duration?: string;
   pages?: number;
   date: string;

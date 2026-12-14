@@ -117,6 +117,7 @@ async function enrichWorkFromDmm(work: Work, id: string): Promise<Work> {
       affiliateUrl: commerce.affiliateUrl,
       price: commerce.price,
       ...(commerce.listPrice != null ? { listPrice: commerce.listPrice } : {}),
+      ...(commerce.saleEndsAt ? { saleEndsAt: commerce.saleEndsAt } : {}),
       tags: work.tags.length > 0 ? work.tags : dmmWork.tags,
       description,
     };
