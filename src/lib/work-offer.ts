@@ -5,7 +5,8 @@ export function parseDmmAmount(value?: string): number | undefined {
   if (value == null) return undefined;
   const trimmed = value.trim();
   if (!trimmed) return undefined;
-  const amount = Number(trimmed);
+  // "660~"（複数版あり）や "1,320" の表記にも対応する
+  const amount = Number(trimmed.replace(/,/g, "").replace(/[~〜]$/, ""));
   if (!Number.isFinite(amount) || amount <= 0) return undefined;
   return amount;
 }
@@ -72,12 +73,13 @@ export type FreshWorkCommerce = {
   affiliateUrl?: string;
   price: number;
   listPrice?: number;
+  saleEndsAt?: string;
 };
 
 /** 作品ページ表示時だけ、DBより今回のDMM価格・購入URLを優先する */
 export function mergeFreshWorkCommerce(
   stored: Pick<Work, "affiliateUrl" | "price">,
-  fresh: Pick<Work, "affiliateUrl" | "price" | "listPrice">
+  fresh: Pick<Work, "affiliateUrl" | "price" | "listPrice" | "saleEndsAt">
 ): FreshWorkCommerce {
   const freshPrice = positiveAmount(fresh.price);
   const price = preferFreshPrice(fresh.price, stored.price);
@@ -89,18 +91,27 @@ export function mergeFreshWorkCommerce(
     affiliateUrl: preferFreshAffiliateUrl(fresh.affiliateUrl, stored.affiliateUrl),
     price,
     ...(onSale ? { listPrice } : {}),
+    ...(onSale && fresh.saleEndsAt ? { saleEndsAt: fresh.saleEndsAt } : {}),
   };
+}
+
+/** "2026-12-25 10:00:00" → "12/25"。形式が違えば undefined */
+export function formatCampaignEnd(value?: string): string | undefined {
+  const m = value?.match(/^\d{4}-(\d{2})-(\d{2})/);
+  if (!m) return undefined;
+  return `${Number(m[1])}/${Number(m[2])}`;
 }
 
 export type WorkPriceView = {
   price: number;
   listPrice?: number;
   discountPercent?: number;
+  saleEndsAt?: string;
   onSale: boolean;
 };
 
 export function workPriceView(
-  work: Pick<Work, "price" | "listPrice">
+  work: Pick<Work, "price" | "listPrice" | "saleEndsAt">
 ): WorkPriceView {
   const price = Number.isFinite(work.price) ? work.price : 0;
   const listPrice = positiveAmount(work.listPrice);
@@ -109,6 +120,7 @@ export function workPriceView(
     price,
     ...(onSale ? { listPrice } : {}),
     ...(onSale ? { discountPercent: discountPercent(price, listPrice) } : {}),
+    ...(onSale && work.saleEndsAt ? { saleEndsAt: work.saleEndsAt } : {}),
     onSale,
   };
 }

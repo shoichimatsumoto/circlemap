@@ -15,6 +15,12 @@ export type DmmSearchParams = {
   cid?: string;
 };
 
+export type DmmCampaign = {
+  date_begin?: string;
+  date_end?: string;
+  title?: string;
+};
+
 export type DmmItem = {
   service_code: string;
   service_name: string;
@@ -39,6 +45,8 @@ export type DmmItem = {
     price?: string;
     list_price?: string;
   };
+  /** 開催中キャンペーン（セール）。配列で返る想定だが単体にも備える */
+  campaign?: DmmCampaign[] | DmmCampaign;
   date?: string;
   comment?: string;
   volume?: string;

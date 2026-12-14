@@ -4,6 +4,7 @@ import type { DmmItem } from "./dmm-types";
 import { dmmItemToWork } from "./dmm-transform";
 import {
   discountPercent,
+  formatCampaignEnd,
   mergeFreshWorkCommerce,
   parseDmmAmount,
   workPriceView,
@@ -117,3 +118,46 @@ function dmmItem(prices: { price?: string; list_price?: string }): DmmItem {
     prices,
   };
 }
+
+test("price strings with ~ or commas are parsed", () => {
+  assert.equal(parseDmmAmount("660~"), 660);
+  assert.equal(parseDmmAmount("1,320"), 1320);
+});
+
+test("campaign end date is shown only while on sale", () => {
+  assert.equal(formatCampaignEnd("2026-12-25 10:00:00"), "12/25");
+  assert.equal(formatCampaignEnd("bad"), undefined);
+
+  const onSale = mergeFreshWorkCommerce(
+    { price: 1320 },
+    { price: 660, listPrice: 1320, saleEndsAt: "12/25" }
+  );
+  assert.equal(onSale.saleEndsAt, "12/25");
+  assert.equal(workPriceView({ price: 660, listPrice: 1320, saleEndsAt: "12/25" }).saleEndsAt, "12/25");
+
+  const notOnSale = mergeFreshWorkCommerce(
+    { price: 1320 },
+    { price: 1320, listPrice: 1320, saleEndsAt: "12/25" }
+  );
+  assert.equal(notOnSale.saleEndsAt, undefined);
+  assert.equal(workPriceView({ price: 1320, saleEndsAt: "12/25" }).saleEndsAt, undefined);
+});
+
+test("dmmItemToWork reads campaign end date", () => {
+  const work = dmmItemToWork({
+    service_code: "doujin",
+    service_name: "同人",
+    floor_code: "digital_doujin",
+    floor_name: "同人",
+    content_id: "d_1",
+    product_id: "d_1",
+    title: "t",
+    URL: "https://www.dmm.co.jp/dc/doujin/-/detail/=/cid=d_1/",
+    affiliateURL: freshAffiliate,
+    prices: { price: "660", list_price: "1320" },
+    campaign: [{ date_end: "2026-12-25 10:00:00", title: "セール" }],
+  } as DmmItem);
+  assert.equal(work.price, 660);
+  assert.equal(work.listPrice, 1320);
+  assert.equal(work.saleEndsAt, "12/25");
+});
